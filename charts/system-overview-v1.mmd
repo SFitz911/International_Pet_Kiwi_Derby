@@ -1,0 +1,118 @@
+%% system-overview-v1.mmd
+%% Kiwi Derby NFT ticket system: Next.js app on a VPS, wallets and RPC, TicketNFT ERC-1155 on Sepolia, external APIs, build and deploy path.
+%% House palette from charts/README.md: dark fill, vivid stroke. Arrow color is the origin layer.
+%% linkStyle index N is edge N in the order below.
+
+flowchart TB
+  subgraph VIS["1 · Visitors"]
+    USER["Visitor<br/>browser"]
+  end
+
+  subgraph APP["2 · Next.js app on VPS"]
+    PM2["PM2 runs next start<br/>Node.js process"]
+    PAGES["Pages<br/>mint · my-tickets · scanner · analytics"]
+    WAGMI["wagmi and RainbowKit<br/>Sepolia chain"]
+    DEMO["API route<br/>POST /api/demo-mint"]
+    SCAN["Scanner page<br/>parses QR text and checks 5 min age<br/>no on-chain check yet"]
+  end
+
+  subgraph WAL["3 · Wallets and RPC"]
+    MM["User wallet<br/>signs mint transaction"]
+    RPC["Sepolia RPC<br/>reads and writes"]
+    DEMOKEY["Demo wallet signer<br/>server side key from env"]
+  end
+
+  subgraph CHAIN["4 · Sepolia testnet"]
+    TNFT["TicketNFT ERC-1155<br/>500 supply · 0.001 ETH each<br/>mint · balanceOf · totalMinted"]
+    SPLIT["Royalty split<br/>EIP-2981 · 7% dev team · 3% profits city"]
+  end
+
+  subgraph EXT["5 · External services"]
+    CG["CoinGecko API<br/>ETH to USD price"]
+    QRAPI["qrserver API<br/>ticket QR image"]
+    ESC["Etherscan<br/>contract link"]
+  end
+
+  subgraph BUILD["6 · Build and deploy"]
+    GH["GitHub main branch"]
+    UPD["update-server.sh<br/>git pull · npm build · pm2 restart"]
+    HH["Hardhat<br/>compile · test · ignition deploy"]
+  end
+
+  subgraph CFG["7 · Server config"]
+    ENV["Server env file<br/>WalletConnect id · demo wallet key"]
+  end
+
+  subgraph LEGEND["Legend · node and arrow colors"]
+    direction LR
+    C_AMBER["Amber · visitors"]
+    C_TEAL["Teal · Next.js app"]
+    C_ORANGE["Orange · wallets and RPC"]
+    C_GREEN["Green · Sepolia contract"]
+    C_BLUE["Blue · external APIs"]
+    C_PURPLE["Purple · build and deploy"]
+    C_YELLOW["Yellow · server config"]
+  end
+
+  USER -->|opens| PAGES
+  PM2 -->|serves| PAGES
+  PAGES -->|wallet and reads| WAGMI
+  PAGES -->|demo mint| DEMO
+  PAGES --> SCAN
+  PAGES -->|price| CG
+  PAGES -->|QR image| QRAPI
+  PAGES -->|link| ESC
+  WAGMI -->|connect and sign| MM
+  WAGMI --> RPC
+  DEMO -->|signs with| DEMOKEY
+  MM -->|signs mint| TNFT
+  RPC -->|reads and mints| TNFT
+  DEMOKEY -->|demo mint| TNFT
+  TNFT --> SPLIT
+  ENV -->|project id| WAGMI
+  ENV -->|demo key| DEMOKEY
+  GH -->|git pull| UPD
+  UPD -->|build and restart| PM2
+  HH -->|ignition deploy| TNFT
+
+  style USER fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style PM2 fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style PAGES fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style WAGMI fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style DEMO fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style SCAN fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style MM fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style RPC fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style DEMOKEY fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style TNFT fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style SPLIT fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style CG fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style QRAPI fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style ESC fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style GH fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style UPD fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style HH fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style ENV fill:#713f12,stroke:#facc15,color:#fef9c3,stroke-width:2px
+  style C_AMBER fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style C_TEAL fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style C_ORANGE fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style C_GREEN fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style C_BLUE fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style C_PURPLE fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style C_YELLOW fill:#713f12,stroke:#facc15,color:#fef9c3,stroke-width:2px
+
+  style VIS fill:#451a03,stroke:#fbbf24,color:#fef3c7
+  style APP fill:#042f2e,stroke:#2dd4bf,color:#ccfbf1
+  style WAL fill:#431407,stroke:#fb923c,color:#ffedd5
+  style CHAIN fill:#052e16,stroke:#4ade80,color:#dcfce7
+  style EXT fill:#0c1a2e,stroke:#60a5fa,color:#e0f2fe
+  style BUILD fill:#2e1065,stroke:#c084fc,color:#f3e8ff
+  style CFG fill:#422006,stroke:#facc15,color:#fef9c3
+  style LEGEND fill:#1f2937,stroke:#6b7280,color:#e5e7eb
+
+  linkStyle 0 stroke:#fbbf24,stroke-width:2px
+  linkStyle 1,2,3,4,5,6,7,8,9,10 stroke:#2dd4bf,stroke-width:2px
+  linkStyle 11,12,13 stroke:#fb923c,stroke-width:2px
+  linkStyle 14 stroke:#4ade80,stroke-width:2px
+  linkStyle 15,16 stroke:#facc15,stroke-width:2px
+  linkStyle 17,18,19 stroke:#c084fc,stroke-width:2px
